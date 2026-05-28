@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="SuperCalender app icon">
+  <defs>
+    <linearGradient id="bg" x1="40" y1="24" x2="220" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0D6EFD"/>
+      <stop offset="1" stop-color="#0A58CA"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#063B78" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <rect width="256" height="256" rx="54" fill="url(#bg)"/>
+  <rect x="46" y="48" width="164" height="160" rx="24" fill="#FFFFFF" filter="url(#shadow)"/>
+  <path d="M70 48h116c13.25 0 24 10.75 24 24v28H46V72c0-13.25 10.75-24 24-24Z" fill="#F8F9FA"/>
+  <rect x="78" y="31" width="18" height="38" rx="9" fill="#20C997"/>
+  <rect x="160" y="31" width="18" height="38" rx="9" fill="#20C997"/>
+  <rect x="70" y="84" width="116" height="8" rx="4" fill="#CED4DA"/>
+
+  <rect x="72" y="118" width="24" height="24" rx="6" fill="#E9ECEF"/>
+  <rect x="116" y="118" width="24" height="24" rx="6" fill="#E9ECEF"/>
+  <rect x="160" y="118" width="24" height="24" rx="6" fill="#E9ECEF"/>
+  <rect x="72" y="158" width="24" height="24" rx="6" fill="#E9ECEF"/>
+  <rect x="116" y="158" width="24" height="24" rx="6" fill="#FFF3CD"/>
+  <rect x="160" y="158" width="24" height="24" rx="6" fill="#D4EDDA"/>
+
+  <circle cx="174" cy="172" r="34" fill="#198754"/>
+  <path d="M157 171.5l10.5 10.5 23-26" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -20,9 +20,15 @@ dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.tox/
+.nox/
+.hypothesis/
+.pyre/
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/
+pip-wheel-metadata/
 
 # Local app/runtime data
 SuperCalenderData/
@@ -34,12 +40,20 @@ SuperCalenderData/
 
 # Logs
 *.log
+*.tmp
+*.temp
+*.bak
 
 # IDE/editor
 .idea/
 .vscode/
+*.iml
 *.swp
 *.swo
+
+# Local environment files
+.env
+.env.*
 
 # OS files
 .DS_Store

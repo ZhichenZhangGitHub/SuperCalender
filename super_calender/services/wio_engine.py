@@ -99,7 +99,7 @@ def calculate_wio(start: date, end: date, period: str = "monthly") -> WioResult:
         info = day_data.get(d, {})
         day_type = info.get("type", "weekend" if is_weekend else "workday")
 
-        if is_weekend and day_type not in ("workday",):
+        if is_weekend and day_type not in ("workday", "wio", "wfh", "leave"):
             # Natural weekend (not workday override)
             d += timedelta(days=1)
             continue
@@ -148,7 +148,7 @@ def calculate_wio(start: date, end: date, period: str = "monthly") -> WioResult:
             is_weekend = d.weekday() >= 5
             info = day_data.get(d, {})
             day_type = info.get("type", "weekend" if is_weekend else "workday")
-            if is_weekend and day_type != "workday":
+            if is_weekend and day_type not in ("workday", "wio", "wfh", "leave"):
                 d += timedelta(days=1)
                 continue
             if day_type in ("wioe", "public_holiday"):

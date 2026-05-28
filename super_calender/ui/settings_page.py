@@ -1,4 +1,4 @@
-"""Settings page: WiFi rule configuration."""
+"""Automatic check-in settings page."""
 
 from __future__ import annotations
 
@@ -261,8 +261,8 @@ class _WifiRuleRow(QFrame):
         )
 
 
-class SettingsPage(QWidget):
-    """WiFi settings page with editable rules and threshold."""
+class AutoCheckinPage(QWidget):
+    """WiFi automatic check-in page with editable rules and threshold."""
 
     settings_changed = Signal()
 
@@ -445,7 +445,7 @@ class SettingsPage(QWidget):
         self._current_ssid = get_current_ssid()
         self._update_current_wifi_label()
         if show_message and self._current_ssid is None:
-            QMessageBox.information(self, self._t("settings.wifi_section"), self._t("settings.no_wifi"))
+            self._show_info(self._t("settings.wifi_section"), self._t("settings.no_wifi"))
 
     def _update_current_wifi_label(self) -> None:
         ssid = self._current_ssid or self._t("settings.no_wifi_value")
@@ -453,7 +453,7 @@ class SettingsPage(QWidget):
 
     def _test_all_rules(self) -> None:
         if not self._rule_rows:
-            QMessageBox.information(self, self._t("settings.wifi_section"), self._t("settings.no_rules"))
+            self._show_info(self._t("settings.wifi_section"), self._t("settings.no_rules"))
             return
         self._refresh_current_wifi(show_message=False)
         for row in self._rule_rows:
@@ -465,14 +465,14 @@ class SettingsPage(QWidget):
 
         if not rule["pattern"]:
             if show_empty:
-                QMessageBox.warning(self, self._t("common.error"), self._t("settings.rule_empty"))
+                self._show_warning(self._t("common.error"), self._t("settings.rule_empty"))
             row.set_result("settings.rule_empty_short", "#856404")
             return
 
         error = validate_wifi_rule(rule)
         if error == "regex":
             row.set_result("settings.invalid_regex_short", "#721C24")
-            QMessageBox.warning(self, self._t("common.error"), self._t("settings.invalid_regex"))
+            self._show_warning(self._t("common.error"), self._t("settings.invalid_regex"))
             return
 
         if self._current_ssid is None:
@@ -491,7 +491,7 @@ class SettingsPage(QWidget):
         save_wifi_rules(rules, self._config)
         set_daily_hours_threshold(self.threshold_spin.value(), self._config)
         self.settings_changed.emit()
-        QMessageBox.information(self, self._t("settings.title"), self._t("settings.saved"))
+        self._show_info(self._t("settings.title"), self._t("settings.saved"))
 
     def _collect_rules(self) -> list[dict[str, str]] | None:
         rules: list[dict[str, str]] = []
@@ -501,10 +501,33 @@ class SettingsPage(QWidget):
                 continue
             error = validate_wifi_rule(rule)
             if error == "pattern":
-                QMessageBox.warning(self, self._t("common.error"), self._t("settings.rule_empty"))
+                self._show_warning(self._t("common.error"), self._t("settings.rule_empty"))
                 return None
             if error == "regex":
-                QMessageBox.warning(self, self._t("common.error"), self._t("settings.invalid_regex"))
+                self._show_warning(self._t("common.error"), self._t("settings.invalid_regex"))
                 return None
             rules.append(rule)
         return rules
+
+    def _show_info(self, title: str, text: str) -> None:
+        self._show_message(QMessageBox.Icon.Information, title, text)
+
+    def _show_warning(self, title: str, text: str) -> None:
+        self._show_message(QMessageBox.Icon.Warning, title, text)
+
+    def _show_message(self, icon: QMessageBox.Icon, title: str, text: str) -> None:
+        box = QMessageBox(self)
+        box.setIcon(icon)
+        box.setWindowTitle(title)
+        box.setText(text)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setStyleSheet(
+            "QMessageBox { background-color: #FFFFFF; }"
+            "QMessageBox QLabel { color: #212529; background: transparent; font-size: 13px; }"
+            "QMessageBox QPushButton {"
+            "background-color: #E9ECEF; color: #212529; border: 1px solid #CED4DA;"
+            "border-radius: 6px; padding: 6px 14px; min-width: 72px;"
+            "}"
+            "QMessageBox QPushButton:hover { background-color: #DEE2E6; }"
+        )
+        box.exec()

@@ -10,16 +10,18 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QSizePolicy,
     QSpacerItem,
+    QApplication,
 )
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QCloseEvent, QFont
 
 from super_calender.utils.i18n import I18n
 from super_calender.utils.config import AppConfig
 from super_calender.ui.calendar_page import CalendarPage
 from super_calender.ui.leave_page import LeavePage
 from super_calender.ui.wio_page import WioPage
-from super_calender.ui.settings_page import SettingsPage
+from super_calender.ui.settings_page import AutoCheckinPage
+from super_calender.ui.general_settings_page import GeneralSettingsPage
 
 
 STYLE_QSS = """
@@ -86,13 +88,23 @@ class MainWindow(QMainWindow):
     """Main application window with sidebar navigation."""
 
     language_changed = Signal(str)
+    hidden_to_tray = Signal()
 
     SIDEBAR_WIDTH = 180
+    NAV_KEYS = [
+        "nav.calendar",
+        "nav.leave",
+        "nav.wio",
+        "nav.auto_checkin",
+        "nav.settings",
+    ]
 
     def __init__(self, config: AppConfig):
         super().__init__()
         self.config = config
+        self._close_to_tray = False
         self.setWindowTitle(I18n.t("app.title"))
+        self.setWindowIcon(QApplication.windowIcon())
         self.resize(1100, 720)
         self.setMinimumSize(900, 540)
         self.setStyleSheet(STYLE_QSS)
@@ -112,13 +124,15 @@ class MainWindow(QMainWindow):
         cal_page = CalendarPage()
         leave_page = LeavePage()
         wio_page = WioPage()
-        settings_page = SettingsPage(self.config)
+        auto_checkin_page = AutoCheckinPage(self.config)
+        general_settings_page = GeneralSettingsPage()
 
         self.pages: dict[int, QWidget] = {
             0: cal_page,
             1: leave_page,
             2: wio_page,
-            3: settings_page,
+            3: auto_checkin_page,
+            4: general_settings_page,
         }
         for idx, page in self.pages.items():
             self.stack.addWidget(page)
@@ -149,29 +163,34 @@ class MainWindow(QMainWindow):
         layout.setSpacing(4)
 
         # Title
+        title_wrap = QWidget()
+        title_layout = QVBoxLayout(title_wrap)
+        title_layout.setContentsMargins(0, 0, 0, 0)
+        title_layout.setSpacing(4)
+
+        logo = QLabel()
+        logo.setFixedSize(24, 24)
+        logo.setPixmap(QApplication.windowIcon().pixmap(24, 24))
+        logo.setScaledContents(True)
+        title_layout.addWidget(logo, 0, Qt.AlignmentFlag.AlignCenter)
+
         title = QLabel("SuperCalender")
         title.setObjectName("sidebarTitle")
         title_font = QFont()
-        title_font.setPointSize(14)
+        title_font.setPointSize(13)
         title_font.setBold(True)
         title.setFont(title_font)
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(title)
+        title_layout.addWidget(title, 0, Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(title_wrap)
         layout.addSpacing(16)
 
         # Navigation buttons
         self.nav_buttons = QButtonGroup(self)
         self.nav_buttons.setExclusive(True)
 
-        nav_items = [
-            ("\u25a0", "nav.calendar"),    # filled square placeholder
-            ("\u25b6", "nav.leave"),       # right-pointing triangle
-            ("\u25b2", "nav.wio"),         # up-pointing triangle
-            ("\u2699", "nav.settings"),    # gear
-        ]
-
-        for idx, (icon, key) in enumerate(nav_items):
-            btn = QPushButton(f"  {icon}  {I18n.t(key)}")
+        for idx, key in enumerate(self.NAV_KEYS):
+            btn = QPushButton(I18n.t(key))
             btn.setObjectName("navButton")
             btn.setCheckable(True)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -209,32 +228,14 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(I18n.t("app.title"))
         self.lang_btn.setText("EN / \u4e2d" if lang == "zh_CN" else "\u4e2d / EN")
 
-        nav_keys = ["nav.calendar", "nav.leave", "nav.wio", "nav.settings"]
-        nav_icons = ["\u25a0", "\u25b6", "\u25b2", "\u2699"]
-        for idx, (icon, key) in enumerate(zip(nav_icons, nav_keys)):
+        for idx, key in enumerate(self.NAV_KEYS):
             btn = self.nav_buttons.button(idx)
             if btn:
-                btn.setText(f"  {icon}  {I18n.t(key)}")
+                btn.setText(I18n.t(key))
 
-        # Refresh calendar page (index 0)
-        cal_page = self.pages.get(0)
-        if cal_page and hasattr(cal_page, "on_language_changed"):
-            cal_page.on_language_changed(lang)
-
-        # Refresh leave page (index 1)
-        leave_page = self.pages.get(1)
-        if leave_page and hasattr(leave_page, "on_language_changed"):
-            leave_page.on_language_changed(lang)
-
-        # Refresh wio page (index 2)
-        wio_page = self.pages.get(2)
-        if wio_page and hasattr(wio_page, "on_language_changed"):
-            wio_page.on_language_changed(lang)
-
-        # Refresh settings page (index 3)
-        settings_page = self.pages.get(3)
-        if settings_page and hasattr(settings_page, "on_language_changed"):
-            settings_page.on_language_changed(lang)
+        for page in self.pages.values():
+            if hasattr(page, "on_language_changed"):
+                page.on_language_changed(lang)
 
         self.wifi_label.setText("WiFi: --")
 
@@ -251,3 +252,14 @@ class MainWindow(QMainWindow):
             )
         else:
             self.wifi_label.setText(I18n.t("status.wifi_disconnected"))
+
+    def set_close_to_tray(self, enabled: bool) -> None:
+        self._close_to_tray = enabled
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        if self._close_to_tray:
+            event.ignore()
+            self.hide()
+            self.hidden_to_tray.emit()
+            return
+        super().closeEvent(event)

@@ -408,10 +408,12 @@ def set_manual_attendance(dt: date, status: str, is_half_day: bool = False) -> b
         if _leave_amount_on_date(dt) >= 1.0:
             return False
         set_day_type(dt, status, is_half_day=True)
+        _upsert_manual_attendance_record(dt, status)
         return True
 
     _delete_leave_records_on_date(dt)
     set_day_type(dt, status)
+    _upsert_manual_attendance_record(dt, status)
     return True
 
 
@@ -429,6 +431,7 @@ def clear_manual_attendance(dt: date) -> bool:
     conn.commit()
     conn.close()
     _sync_day_type_from_leave_records(dt)
+    _clear_manual_attendance_record(dt)
     return True
 
 
@@ -436,6 +439,7 @@ def clear_all_for_date(dt: date) -> None:
     """Remove all overrides for a date (revert to default weekday/weekend)."""
     _delete_leave_records_on_date(dt)
     clear_day_type(dt)
+    _clear_attendance_record_flags(dt)
 
 
 # ── Helpers ─────────────────────────────────────────────────────────
@@ -456,6 +460,49 @@ def _delete_leave_records_on_date(dt: date) -> None:
 def _leave_amount_on_date(dt: date) -> float:
     records = get_leave_records_on_date(dt)
     return min(sum(0.5 if rec.is_half_day else 1.0 for rec in records), 1.0)
+
+
+def _upsert_manual_attendance_record(dt: date, status: str) -> None:
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        """INSERT INTO attendance_records (date, status, is_auto, is_manual, note)
+           VALUES (?, ?, 0, 1, ?)
+           ON CONFLICT(date) DO UPDATE SET
+             status=excluded.status,
+             is_auto=0,
+             is_manual=1,
+             note=excluded.note""",
+        (dt.isoformat(), status, "Manual attendance"),
+    )
+    conn.commit()
+    conn.close()
+
+
+def _clear_manual_attendance_record(dt: date) -> None:
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        """UPDATE attendance_records
+           SET status='absent', is_manual=0, note=''
+           WHERE date=? AND is_manual=1""",
+        (dt.isoformat(),),
+    )
+    conn.commit()
+    conn.close()
+
+
+def _clear_attendance_record_flags(dt: date) -> None:
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        """UPDATE attendance_records
+           SET status='absent', is_auto=0, is_manual=0, note=''
+           WHERE date=?""",
+        (dt.isoformat(),),
+    )
+    conn.commit()
+    conn.close()
 
 
 def _get_manual_half_status(dt: date) -> str | None:
